@@ -199,3 +199,4 @@ haru_3d_neural_net_learns_01_lab
 haru_3d_reinforcement_learning_01_lab
 haru_3d_unsupervised_learning_01_lab
 numpy_basic_lab
+haru_3d_fish_market_tuning_01_lab
