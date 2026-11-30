@@ -202,3 +202,6 @@ numpy_basic_lab
 haru_3d_fish_market_tuning_01_lab
 python_library_lab
 drawing_lab_07
+character_x_ai_classify
+character_x_ai_generate
+drawing_lab_08
