@@ -50,6 +50,15 @@ CHARS = [
     ("rv06", "리뷰어 유효식", {"rv06"}, r"\brv06\b"),
     ("rv07", "리뷰어 이오숙", {"rv07"}, r"\brv07\b"),
     ("rv08", "리뷰어 김태석", {"rv08"}, r"\brv08\b"),
+    ("rv09", "리뷰어 박예영", {"rv09"}, r"\brv09\b"),
+    ("rv10", "리뷰어 박상현", {"rv10"}, r"\brv10\b"),
+    ("rv11", "리뷰어 서정주", {"rv11"}, r"\brv11\b"),
+    ("rv12", "리뷰어 성수영", {"rv12"}, r"\brv12\b"),
+    ("rv13", "리뷰어 조준서", {"rv13"}, r"\brv13\b"),
+    ("rv14", "리뷰어 니시우치 미키", {"rv14"}, r"\brv14\b"),
+    ("rv15", "리뷰어 마이렐리스 피멘텔", {"rv15"}, r"\brv15\b"),
+    ("rv16", "리뷰어 탕", {"rv16"}, r"\brv16\b"),
+    ("rv17", "리뷰어 번 아인", {"rv17"}, r"\brv17\b"),
 ]
 MONEY_RE = re.compile(r"money[ _\-]?robo|머니\s?로보", re.I)
 CHAR_RX = {k: re.compile(rx, re.I) for k, _, _, rx in CHARS}
@@ -101,7 +110,7 @@ JSON_CHAR_MAP = {"doctor": "doctor", "professor": "doctor", "prof": "doctor", "d
                  "jupanbot": "jupanbot", "robo": "jupanbot", "robot": "jupanbot",
                  "sia": "sia", "moa": "moa", "x1": "x1", "x2": "x2", "x3": "x3",
                  "money_robo": "money_robo", "moneyrobo": "money_robo",
-                 "rv01": "rv01", "rv02": "rv02", "rv03": "rv03", "rv04": "rv04", "rv05": "rv05", "rv06": "rv06", "rv07": "rv07", "rv08": "rv08"}
+                 "rv01": "rv01", "rv02": "rv02", "rv03": "rv03", "rv04": "rv04", "rv05": "rv05", "rv06": "rv06", "rv07": "rv07", "rv08": "rv08", "rv09": "rv09", "rv10": "rv10", "rv11": "rv11", "rv12": "rv12", "rv13": "rv13", "rv14": "rv14", "rv15": "rv15", "rv16": "rv16", "rv17": "rv17"}
 
 # ---------------- 종류 ----------------
 def kind_of(path):
