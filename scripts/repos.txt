@@ -206,3 +206,7 @@ character_x_ai_classify
 character_x_ai_generate
 drawing_lab_08
 ahn_boat_reviewer_lab
+character_x_ai
+drawing_lab_09
+money-robo_renewal
+task_maker_lab
