@@ -59,6 +59,9 @@ CHARS = [
     ("rv15", "리뷰어 마이렐리스 피멘텔", {"rv15"}, r"\brv15\b"),
     ("rv16", "리뷰어 탕", {"rv16"}, r"\brv16\b"),
     ("rv17", "리뷰어 번 아인", {"rv17"}, r"\brv17\b"),
+    ("rv18", "리뷰어 왕위통", {"rv18"}, r"\brv18\b"),
+    ("rv19", "리뷰어 자수르", {"rv19"}, r"\brv19\b"),
+    ("rv20", "리뷰어 율리아 김", {"rv20"}, r"\brv20\b"),
 ]
 MONEY_RE = re.compile(r"money[ _\-]?robo|머니\s?로보", re.I)
 CHAR_RX = {k: re.compile(rx, re.I) for k, _, _, rx in CHARS}
@@ -110,7 +113,7 @@ JSON_CHAR_MAP = {"doctor": "doctor", "professor": "doctor", "prof": "doctor", "d
                  "jupanbot": "jupanbot", "robo": "jupanbot", "robot": "jupanbot",
                  "sia": "sia", "moa": "moa", "x1": "x1", "x2": "x2", "x3": "x3",
                  "money_robo": "money_robo", "moneyrobo": "money_robo",
-                 "rv01": "rv01", "rv02": "rv02", "rv03": "rv03", "rv04": "rv04", "rv05": "rv05", "rv06": "rv06", "rv07": "rv07", "rv08": "rv08", "rv09": "rv09", "rv10": "rv10", "rv11": "rv11", "rv12": "rv12", "rv13": "rv13", "rv14": "rv14", "rv15": "rv15", "rv16": "rv16", "rv17": "rv17"}
+                 "rv01": "rv01", "rv02": "rv02", "rv03": "rv03", "rv04": "rv04", "rv05": "rv05", "rv06": "rv06", "rv07": "rv07", "rv08": "rv08", "rv09": "rv09", "rv10": "rv10", "rv11": "rv11", "rv12": "rv12", "rv13": "rv13", "rv14": "rv14", "rv15": "rv15", "rv16": "rv16", "rv17": "rv17", "rv18": "rv18", "rv19": "rv19", "rv20": "rv20"}
 
 # ---------------- 종류 ----------------
 def kind_of(path):
