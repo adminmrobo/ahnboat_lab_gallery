@@ -215,3 +215,9 @@ sphere_tag_lab
 curved_space_lab
 stokes_theorem_lab
 mrobo_legacy_02_kca
+drawing_lab_10
+heat_wave_lab
+ml_project_lab
+mrobo_legacy_01_kisa
+mrobo_legacy_03_bigkinds
+technomagia_chronicles
