@@ -212,3 +212,5 @@ money-robo_renewal
 task_maker_lab
 Over_fitting_lab
 sphere_tag_lab
+curved_space_lab
+stokes_theorem_lab
