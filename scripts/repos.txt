@@ -223,3 +223,4 @@ mrobo_legacy_03_bigkinds
 technomagia_chronicles
 patent_lab
 lock_and_key_lab
+ax_for_product_lab
