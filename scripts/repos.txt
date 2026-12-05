@@ -224,3 +224,5 @@ technomagia_chronicles
 patent_lab
 lock_and_key_lab
 ax_for_product_lab
+drawing_lab_11
+drawing_lab_12
