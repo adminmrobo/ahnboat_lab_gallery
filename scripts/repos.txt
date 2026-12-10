@@ -228,3 +228,4 @@ drawing_lab_11
 drawing_lab_12
 ax_for_ulsan_lab
 functional_analysis_lab
+neural_net_from_scratch_lab
