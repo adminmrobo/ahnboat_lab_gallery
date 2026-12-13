@@ -233,3 +233,4 @@ drawing_lab_14
 deep_learning_class_lab
 drawing_lab_15
 motion_ai_series_lab
+math_map_lab
