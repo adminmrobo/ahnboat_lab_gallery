@@ -38,6 +38,8 @@ CHARS = [
      r"시아|\bSia\b|jet-black hair"),
     ("moa", "인턴 모아", {"moa"},
      r"모아|\bMoa\b|ash-beige"),
+    ("teacher", "작화선생", {"teacher"},
+     r"작화\s?선생|drawing teacher|art teacher"),
     ("x1", "X1", {"x1"}, r"\bX1\b"),
     ("x2", "X2", {"x2"}, r"\bX2\b"),
     ("x3", "X3", {"x3"}, r"\bX3\b"),
@@ -85,6 +87,9 @@ def chars_from_path(path):
     for k, _, ptoks, _ in CHARS:
         if toks & ptoks:
             out.add(k)
+    # 빅카인즈 레거시의 02_teacher 폴더는 작화선생이 아님
+    if "teacher" in out and "bigkinds" in path.lower():
+        out.discard("teacher")
     # docs/ 폴더의 doc 오탐 방지
     if "doctor" in out and not (toks & {"doctor", "prof", "professor", "dr"}):
         base = os.path.basename(path).lower()
@@ -111,7 +116,7 @@ JSON_CHAR_MAP = {"doctor": "doctor", "professor": "doctor", "prof": "doctor", "d
                  "haru": "haru", "assistant": "haru", "asst": "haru",
                  "fruitfly": "fruitfly", "fly": "fruitfly",
                  "jupanbot": "jupanbot", "robo": "jupanbot", "robot": "jupanbot",
-                 "sia": "sia", "moa": "moa", "x1": "x1", "x2": "x2", "x3": "x3",
+                 "sia": "sia", "moa": "moa", "teacher": "teacher", "x1": "x1", "x2": "x2", "x3": "x3",
                  "money_robo": "money_robo", "moneyrobo": "money_robo",
                  "rv01": "rv01", "rv02": "rv02", "rv03": "rv03", "rv04": "rv04", "rv05": "rv05", "rv06": "rv06", "rv07": "rv07", "rv08": "rv08", "rv09": "rv09", "rv10": "rv10", "rv11": "rv11", "rv12": "rv12", "rv13": "rv13", "rv14": "rv14", "rv15": "rv15", "rv16": "rv16", "rv17": "rv17", "rv18": "rv18", "rv19": "rv19", "rv20": "rv20"}
 
@@ -127,7 +132,7 @@ def kind_of(path):
         return "motion"
     if re.search(r"sheet|_ref\b|refs?/|setting|turnaround|character_core", p):
         return "sheet"
-    if re.search(r"(^|[/_])e\d{2}([_.]|$)|expr|expression|/images/(doctor|haru|fruitfly|jupanbot|sia|moa|x1|x2|x3)/", p):
+    if re.search(r"(^|[/_])e\d{2}([_.]|$)|expr|expression|/images/(doctor|haru|fruitfly|jupanbot|sia|moa|teacher|x1|x2|x3)/", p):
         return "expression"
     if re.search(r"(^|[_/])(sc|s\d|scene|ty|pr|cut|panel|comic|try|f\d)[_\-]?\d*", b) or "scene" in p:
         return "scene"
