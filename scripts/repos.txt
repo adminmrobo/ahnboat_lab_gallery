@@ -238,3 +238,4 @@ drawing_lab_16
 drawing_lab_17
 ai_series_03
 fruitfly-lab-expressions-for-lacal-LLM
+kalman_mpc_lab
