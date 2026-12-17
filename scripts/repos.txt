@@ -240,3 +240,4 @@ ai_series_03
 fruitfly-lab-expressions-for-lacal-LLM
 kalman_mpc_lab
 drawing_lab_local_qwen21
+fruitfly-lab-pose-female-member
