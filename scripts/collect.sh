@@ -10,7 +10,7 @@ grep -v '^\s*$' "$HERE/repos.txt" | grep -v '^#' | while read -r r; do
     git -C "$WORK/$r" fetch -q --filter=blob:none origin && git -C "$WORK/$r" reset -q --hard FETCH_HEAD || echo "skip $r"
   else
     git clone -q --filter=blob:none --no-checkout "https://github.com/adminmrobo/$r.git" "$WORK/$r" || { echo "skip $r"; continue; }
-    git -C "$WORK/$r" sparse-checkout set --no-cone "*.md" "*.json" "!*/kg.json" "!*/refs.json" "!*.srcmap.json" || true
+    git -C "$WORK/$r" sparse-checkout set --no-cone "*.md" "*.json" "*.jsonl" "!*/kg.json" "!*/refs.json" "!*.srcmap.json" || true
     git -C "$WORK/$r" checkout -q 2>/dev/null || true
   fi
 done

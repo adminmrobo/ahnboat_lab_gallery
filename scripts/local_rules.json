@@ -1,0 +1,13 @@
+{
+  "_설명": "로컬(Qwen)로 만든 그림을 가려내는 규칙. 작업 꾸러미(jsonl의 engine: qwen-local, 파일·폴더 이름의 local/qwen)와 목록 json의 engine 값으로 찾지 못하는 그림만 여기에 적는다. engine: q21 = Qwen-Image-2.1, q2511 = Qwen-Image-Edit-2511, q = 저장소에 처음 올라간 시각으로 판정(qwen_local.py에 2.1이 들어온 2026-12-14 17:45 이후면 2.1, 그 전이면 2511).",
+  "switch_21": "2026-12-14T17:45:00+09:00",
+  "rules": [
+    {"repo": "drawing_lab_16", "prefix": "assets/img/", "engine": "q21",
+     "except": "^(cover_|m5_2[ab]|g118|g263)",
+     "note": "9부: 303장 중 293장 로컬 Qwen-Image-2.1, GPT 이미지 API 10장(표지 6, 5부 실습 2 A·B, g118·g263)"},
+    {"repo": "drawing_lab_local_qwen21", "prefix": "assets/img/ref2511/", "engine": "q2511"},
+    {"repo": "drawing_lab_local_qwen21", "prefix": "assets/img/qwen21_", "engine": "q21"},
+    {"repo": "fruitfly-lab-expressions", "prefix": "refs/qwen_local/", "engine": "q",
+     "except_path": "/_src/", "note": "로컬 전용 참고 그림(_src는 설정 시트에서 자른 조각이라 제외)"}
+  ]
+}

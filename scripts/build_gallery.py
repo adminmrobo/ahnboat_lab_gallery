@@ -317,6 +317,106 @@ def repo_title(workdir, repo, catalog):
     return repo, "", "", ""
 
 # ---------------- 본체 ----------------
+# ── 로컬(Qwen) 제작 그림 가려내기 ─────────────────────────────
+LOCAL_MARK = "Local rules (Qwen):"
+LOCAL_RULES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "local_rules.json"), encoding="utf-8"))
+
+
+def _ver_hint(*texts):
+    for t in texts:
+        t = (t or "").lower()
+        if "2511" in t:
+            return "q2511"
+        if re.search(r"qwen[-_ ]?(image[-_ ]?)?2\.?1|qwen21|out_21|(^|[/_])21([/_]|$)", t):
+            return "q21"
+    return ""
+
+
+def local_evidence(rd, repo, stems_all):
+    """저장소 안에서 로컬로 만든 그림의 근거를 모은다. 돌려주는 값: {파일 이름 줄기: 엔진}, {경로: 엔진}, 다른 저장소 경로 근거 목록"""
+    by_stem, by_path, cross = {}, {}, []
+    gpt_keys = set()
+    for root, _, files in os.walk(rd):
+        if "/.git" in root:
+            continue
+        for f in files:
+            fp = os.path.join(root, f)
+            rel = os.path.relpath(fp, rd)
+            if f.endswith(".jsonl"):
+                fname_local = bool(re.search(r"local|qwen", rel, re.I))
+                for line in open(fp, encoding="utf-8", errors="ignore"):
+                    line = line.strip()
+                    if not line.startswith("{"):
+                        continue
+                    try:
+                        j = json.loads(line)
+                    except Exception:
+                        continue
+                    k = j.get("key") or j.get("id")
+                    if not isinstance(k, str):
+                        continue
+                    eng = str(j.get("engine", "")).lower()
+                    if "qwen" in eng or "local" in eng or (not eng and fname_local) or LOCAL_MARK in str(j.get("prompt", "")):
+                        by_stem[k] = _ver_hint(eng, rel) or by_stem.get(k) or "q"
+                    elif eng in ("gpt", "genspark", "gemini") or re.search(r"gpt|gemini|genspark", rel, re.I):
+                        gpt_keys.add(k)
+            elif f.endswith(".json") and f not in ("kg.json", "refs.json"):
+                try:
+                    if os.path.getsize(fp) > 8_000_000:
+                        continue
+                    txt = open(fp, encoding="utf-8").read()
+                except Exception:
+                    continue
+                if '"engine"' not in txt or "qwen" not in txt.lower():
+                    continue
+                try:
+                    d = json.loads(txt)
+                except Exception:
+                    continue
+                stack = [d]
+                while stack:
+                    x = stack.pop()
+                    if isinstance(x, list):
+                        stack.extend(x)
+                    elif isinstance(x, dict):
+                        eng = str(x.get("engine", "")).lower()
+                        if "qwen" in eng:
+                            v = _ver_hint(eng) or "q"
+                            for key, val in x.items():
+                                if isinstance(val, str) and IMG_RE.search(val) and not val.startswith("http"):
+                                    by_path[os.path.normpath(os.path.join(os.path.dirname(rel), val)).lstrip("./")] = v
+                                    by_path[os.path.normpath(val).lstrip("./")] = v
+                            if isinstance(x.get("source_repo"), str) and isinstance(x.get("source_path"), str):
+                                cross.append((x["source_repo"], os.path.normpath(x["source_path"]).lstrip("./"), v))
+                        else:
+                            stack.extend(x.values())
+    for k in list(by_stem):
+        if k in gpt_keys:
+            del by_stem[k]  # GPT 꾸러미에도 같은 이름이 있으면 어느 쪽인지 모르므로 붙이지 않는다
+    return by_stem, by_path, cross
+
+
+def local_engine(repo, path, stem, ev, prompt_text=""):
+    by_stem, by_path = ev
+    for r in LOCAL_RULES["rules"]:
+        if r["repo"] != repo or not path.startswith(r["prefix"]):
+            continue
+        if r.get("except") and re.search(r["except"], stem):
+            return ""
+        if r.get("except_path") and r["except_path"] in "/" + path:
+            continue
+        return r["engine"]
+    v = by_path.get(path)
+    if v is None:
+        base = re.sub(r"(__v\d+|_r\d+|-v\d+)$", "", stem)
+        v = by_stem.get(stem) or by_stem.get(base)
+    if v is None and prompt_text and LOCAL_MARK in prompt_text:
+        v = "q"
+    if v is None:
+        return ""
+    return _ver_hint(path) or v
+
+
 def main(workdir, outdir):
     catalog = load_catalog(workdir)
     by_hash = {}
@@ -325,6 +425,7 @@ def main(workdir, outdir):
                    if os.path.isdir(os.path.join(workdir, r, ".git")) and r not in SKIP_REPOS
                    and not r.startswith("newsreporter"))
     repo_meta = {}
+    cross_local = []
     for repo in repos:
         rd = os.path.join(workdir, repo)
         imgs = list_images(rd)
@@ -334,6 +435,8 @@ def main(workdir, outdir):
         dates = added_dates(rd)
         title, site, cat, sub = repo_title(workdir, repo, catalog)
         repo_meta[repo] = {"title": title, "site": site, "cat": cat, "sub": sub, "branch": branch}
+        lev_stem, lev_path, lev_cross = local_evidence(rd, repo, None)
+        cross_local.extend(lev_cross)
         stems = sorted({re.sub(r"@\dx$", "", os.path.splitext(os.path.basename(p))[0]) for p, _ in imgs}, key=len, reverse=True)
 
         # JSON 명세
@@ -441,7 +544,8 @@ def main(workdir, outdir):
                 pinfo = {"prompt": m["prompt"], "negative": "", "src": m["src"], "chars": set(),
                          "title": "", "sec": m["sec"], "summary": m["summary"]}
             date = dates.get(path)
-            occ = {"repo": repo, "path": path, "date": date}
+            occ = {"repo": repo, "path": path, "date": date,
+                   "eng": local_engine(repo, path, stem, (lev_stem, lev_path), (pinfo or {}).get("prompt", ""))}
             rec = by_hash.get(h)
             if rec is None:
                 rec = by_hash[h] = {"hash": h, "occ": [], "pinfo": None}
@@ -449,6 +553,11 @@ def main(workdir, outdir):
             if pinfo and (rec["pinfo"] is None or (not rec["pinfo"]["prompt"] and pinfo["prompt"])):
                 rec["pinfo"] = dict(pinfo, repo=repo)
 
+    cross_set = {(r, p): v for r, p, v in cross_local}
+    for rec in by_hash.values():
+        for o in rec["occ"]:
+            if not o["eng"] and (o["repo"], o["path"]) in cross_set:
+                o["eng"] = _ver_hint(o["path"]) or cross_set[(o["repo"], o["path"])]
     allpaths = {(o["repo"], o["path"]) for rec in by_hash.values() for o in rec["occ"]}
     png_stems = {(r, os.path.splitext(os.path.basename(p))[0]) for r, p in allpaths
                  if p.lower().endswith(".png") and kind_of(p) in ("cover", "scene")}
@@ -508,7 +617,15 @@ def main(workdir, outdir):
                 continue
             seen.add(o["repo"])
             uses.append(o["repo"])
-        items.append({
+        eng = next((o["eng"] for o in occ if o["eng"] in ("q21", "q2511")), "") or \
+            next((o["eng"] for o in occ if o["eng"]), "")
+        if eng == "q":
+            from datetime import datetime
+            try:
+                eng = "q21" if datetime.fromisoformat(first["date"]) >= datetime.fromisoformat(LOCAL_RULES["switch_21"]) else "q2511"
+            except Exception:
+                eng = "q21" if (first["date"] or "")[:10] > LOCAL_RULES["switch_21"][:10] else "q2511"
+        rec_item = {
             "id": iid,
             "f": os.path.basename(origin["path"]),
             "r": origin["repo"],
@@ -521,13 +638,17 @@ def main(workdir, outdir):
             "hp": iid in prompts,
             "u": uses,
             "n": len(occ),
-        })
+        }
+        if eng:
+            rec_item["e"] = eng
+        items.append(rec_item)
     items.sort(key=lambda x: (x["d"] or "0000", x["r"], x["p"]), reverse=True)
     out = {
         "owner": OWNER,
         "generated": subprocess.run(["date", "+%Y-%m-%d"], capture_output=True, text=True).stdout.strip(),
         "characters": [{"key": k, "ko": ko} for k, ko, _, _ in CHARS] + [{"key": "money_robo", "ko": "MONEY-ROBO"}],
         "kinds": KIND_KO,
+        "engines": {"q21": "Qwen-Image-2.1 (로컬)", "q2511": "Qwen-Image-Edit-2511 (로컬)"},
         "repos": {r: repo_meta[r] for r in sorted({i["r"] for i in items} | {u for i in items for u in i["u"]})},
         "items": items,
     }
@@ -536,7 +657,8 @@ def main(workdir, outdir):
               ensure_ascii=False, separators=(",", ":"))
     json.dump(prompts, open(os.path.join(outdir, "prompts.json"), "w", encoding="utf-8"),
               ensure_ascii=False, separators=(",", ":"))
-    print("images:", len(items), "with prompt:", len(prompts), "repos:", len(out["repos"]))
+    print("images:", len(items), "with prompt:", len(prompts), "repos:", len(out["repos"]),
+          "local:", sum(1 for i in items if i.get("e")))
 
 if __name__ == "__main__":
     wd = sys.argv[1]

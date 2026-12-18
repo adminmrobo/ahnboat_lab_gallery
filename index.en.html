@@ -97,6 +97,7 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8p
 .bd{font-size:11px;background:rgba(31,36,48,.78);color:#fff;border-radius:4px;padding:1px 6px}
 .bd.p{background:var(--teal)}
 .bd.tm{background:var(--warn)}
+.bd.lo{background:#6b4fbf}
 .more{display:block;margin:22px auto 0;padding:10px 26px;border-radius:999px;border:2px solid var(--ink);background:#fff;font-weight:600}
 .empty{padding:60px 0;text-align:center;color:var(--sub)}
 
@@ -151,6 +152,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:18px 20px 40px;c
     <select id="repo" aria-label="Content"><option value="">All content</option></select>
     <select id="month" aria-label="Creation month"><option value="">All dates</option></select>
     <button class="chip" id="onlyP" aria-pressed="false">Only with prompts</button>
+    <button class="chip" id="onlyL" aria-pressed="false" title="Made locally (own computer, Qwen)">Local only</button>
     <select id="sort" aria-label="Sort">
       <option value="new">Newest first</option>
       <option value="old">Oldest first</option>
@@ -221,7 +223,7 @@ const repoUrl = r => `https://github.com/${OWNER}/${r}`;
 const thumbUrl = raw => `https://wsrv.nl/?url=${encodeURIComponent(raw.replace(/^https:\/\//,""))}&w=360&h=360&fit=inside&output=webp&filt=nearest`;
 
 let DATA=null, PROMPTS=null, items=[], view=[], shown=0;
-const state = {chars:new Set(), kinds:new Set(), q:"", repo:"", month:"", onlyP:false, sort:"new", match:"and"};
+const state = {chars:new Set(), kinds:new Set(), q:"", repo:"", month:"", onlyP:false, onlyL:false, sort:"new", match:"and"};
 
 function charName(k){ const c = DATA.characters.find(x=>x.key===k); return c ? c.ko : k; }
 
@@ -230,7 +232,7 @@ function readHash(){
   state.chars = new Set((h.get("c")||"").split(",").filter(Boolean));
   state.kinds = new Set((h.get("k")||"").split(",").filter(Boolean));
   state.q = h.get("q")||""; state.repo = h.get("r")||""; state.month = h.get("m")||"";
-  state.onlyP = h.get("p")==="1"; state.sort = h.get("s")||"new"; state.match = h.get("o")==="or"?"or":"and";
+  state.onlyP = h.get("p")==="1"; state.onlyL = h.get("l")==="1"; state.sort = h.get("s")||"new"; state.match = h.get("o")==="or"?"or":"and";
   return h.get("id");
 }
 function writeHash(openId){
@@ -241,6 +243,7 @@ function writeHash(openId){
   if(state.repo) h.set("r",state.repo);
   if(state.month) h.set("m",state.month);
   if(state.onlyP) h.set("p","1");
+  if(state.onlyL) h.set("l","1");
   if(state.sort!=="new") h.set("s",state.sort);
   if(state.match==="or") h.set("o","or");
   if(openId) h.set("id",openId);
@@ -256,7 +259,7 @@ function buildIndex(){
     const names = it.c.map(k=>(ALIAS[k]||[k]).join(" ")+" "+charName(k)).join(" ");
     const uses = it.u.map(r=>r+" "+((DATA.repos[r]||{}).title||"")).join(" ");
     it._title = rm.title || it.r;
-    it._base = [it.f, it.p, it.r, it._title, rm.cat, rm.sub, it.t, names, exprKo, DATA.kinds[it.k], it.d, uses].join(" ").toLowerCase();
+    it._base = [it.e?("local 로컬 qwen "+engName(it.e)):"", it.f, it.p, it.r, it._title, rm.cat, rm.sub, it.t, names, exprKo, DATA.kinds[it.k], it.d, uses].join(" ").toLowerCase();
     it._text = it._base;
   }
 }
@@ -275,6 +278,7 @@ function filter(){
     if(state.repo && !it.u.includes(state.repo)) return false;
     if(state.month && !(it.d||"").startsWith(state.month)) return false;
     if(state.onlyP && !it.hp) return false;
+    if(state.onlyL && !it.e) return false;
     for(const t of terms) if(!it._text.includes(t)) return false;
     return true;
   });
@@ -283,6 +287,7 @@ function filter(){
   else view.sort((a,b)=>(b.d||"").localeCompare(a.d||""));
 }
 
+function engName(e){ return (DATA.engines||{})[e] || (e==="q2511"?"Qwen-Image-Edit-2511 (로컬)":"Qwen-Image-2.1 (로컬)"); }
 function card(it){
   const raw = rawUrl(it.r,it.b,it.p);
   const tm = it.c.includes("money_robo");
@@ -290,7 +295,7 @@ function card(it){
   return `<button class="card" data-id="${it.id}" title="${esc(it.f)}">
     <div class="ph">
       <img loading="lazy" decoding="async" src="${thumbUrl(raw)}" data-raw="${esc(raw)}" alt="${esc((names||"연구실")+" — "+it.f)}">
-      <div class="badges"><span class="bd">${esc(DATA.kinds[it.k]||it.k)}</span>${it.hp?'<span class="bd p">프롬프트</span>':''}${tm?'<span class="bd tm">상표</span>':''}</div>
+      <div class="badges"><span class="bd">${esc(DATA.kinds[it.k]||it.k)}</span>${it.e?`<span class="bd lo" title="${esc(engName(it.e))}">Local ${it.e==="q2511"?"2511":"2.1"}</span>`:''}${it.hp?'<span class="bd p">프롬프트</span>':''}${tm?'<span class="bd tm">상표</span>':''}</div>
     </div>
     <div class="meta"><div class="t">${esc(names||it.f)}</div><div class="s">${esc(it._title)}</div><div class="s">${esc(it.d||"날짜 없음")} · ${esc(it.f)}</div></div>
   </button>`;
@@ -317,6 +322,7 @@ function syncUI(){
   });
   document.querySelectorAll("#kinds .chip").forEach(b=>b.setAttribute("aria-pressed", String(state.kinds.has(b.dataset.k))));
   $("#onlyP").setAttribute("aria-pressed", String(state.onlyP));
+  $("#onlyL").setAttribute("aria-pressed", String(state.onlyL));
   $("#q").value = state.q; $("#repo").value = state.repo; $("#month").value = state.month; $("#sort").value = state.sort;
   $("#modeTxt").innerHTML = state.chars.size>1
     ? `Several characters: <a href="#" id="tg">${state.match==="and"?"모두 함께 나오는 그림":"하나라도 나오는 그림"}</a>` : "";
@@ -354,6 +360,8 @@ function buildControls(){
   $("#month").onchange = e=>{ state.month=e.target.value; refresh(); };
   $("#sort").onchange = e=>{ state.sort=e.target.value; refresh(); };
   $("#onlyP").onclick = ()=>{ state.onlyP=!state.onlyP; refresh(); };
+  $("#onlyL").onclick = ()=>{ state.onlyL=!state.onlyL; refresh(); };
+  { const nl = items.filter(i=>i.e).length; $("#onlyL").textContent += " "+nl; if(!nl) $("#onlyL").hidden = true; }
   $("#more").onclick = ()=>render(false);
   new IntersectionObserver(es=>{ if(es[0].isIntersecting && !$("#more").hidden) render(false); },{rootMargin:"600px"}).observe($("#more"));
 }
@@ -373,7 +381,8 @@ function open(id){
     const srcB = (DATA.repos[srcRepo]||{}).branch||"main";
     ph = `<div class="ptitle"><h3>${p.sum?"그림 지시문 (요약)":"프롬프트"}</h3><button class="btn" id="cp">Copy</button></div>\n      <pre class="prompt" id="pp">${esc(p.p)}</pre>\n      ${p.n?`<div class="ptitle"><h3>네거티브 프롬프트</h3></div><pre class="prompt">${esc(p.n)}</pre>`:""}\n      ${p.cut?`<p class="note">이 그림은 시트에서 잘라 낸 컷입니다. 위 프롬프트는 시트 전체를 만든 것입니다${typeof p.cut==="string"?` (시트: ${esc(p.cut)})`:""}.</p>`:""}\n      ${p.sum?`<p class="note">요청서에 영어 프롬프트 대신 장면 요지만 적혀 있어 그 문장을 보여 줍니다.</p>`:""}\n      <p class="note">Source: <a href="${blobUrl(srcRepo,srcB,srcPath)}" target="_blank" rel="noopener">${esc(p.src)}</a></p>`;
   } else ph = `<div class="ptitle"><h3>Prompt</h3></div><p class="note">No prompt record was found for this image (no request doc, or the file name did not match for automatic linking).</p>`;
-  $("#dInfo").innerHTML = `\n    <h2>${esc(it.f)}</h2>\n    <div class="tags">${it.c.map(c=>`<button class="tag ${c==="money_robo"?"tm":""}" data-c="${c}">${esc(charName(c))}</button>`).join("")}<span class="tag" style="background:#eef1f5;color:#444">${esc(DATA.kinds[it.k]||it.k)}</span></div>\n    ${tm?`<div class="tmbox"><b>MONEY-ROBO</b>는 (주)M-Robo의 상표권이 있는 캐릭터로, 비상업적·상업적 이용이 모두 제한됩니다.</div>`:""}\n    <div class="btns">\n      <a class="btn pri" href="${raw}" target="_blank" rel="noopener">Original image</a>\n      <a class="btn" href="${blobUrl(it.r,it.b,it.p)}" target="_blank" rel="noopener">View on GitHub</a>\n      ${rm.site?`<a class="btn" href="${esc(rm.site)}" target="_blank" rel="noopener">콘텐츠 사이트</a>`:""}\n    </div>\n    <table class="kv">\n      <tr><th>Content</th><td>${esc(rm.title||it.r)}${rm.cat?`<br><span class="note">${esc(rm.cat)}${rm.sub?" › "+esc(rm.sub):""}</span>`:""}</td></tr>\n      <tr><th>Repository</th><td><a href="${repoUrl(it.r)}" target="_blank" rel="noopener">github.com/${OWNER}/${esc(it.r)}</a></td></tr>\n      <tr><th>File path</th><td>${esc(it.p)}</td></tr>\n      <tr><th>Created</th><td>${esc(it.d||"알 수 없음")} <span class="note">(first push to the repository)</span></td></tr>\n      ${it.t?`<tr><th>명세 이름</th><td>${esc(it.t)}</td></tr>`:""}\n      <tr><th>Used in</th><td>${usesHtml}${it.n>it.u.length?`<br><span class="note">같은 그림 ${it.n}곳에 실림</span>`:""}</td></tr>\n    </table>\n    ${ph}`;
+  $("#dInfo").innerHTML = `\n    <h2>${esc(it.f)}</h2>\n    <div class="tags">${it.c.map(c=>`<button class="tag ${c==="money_robo"?"tm":""}" data-c="${c}">${esc(charName(c))}</button>`).join("")}<span class="tag" style="background:#eef1f5;color:#444">${esc(DATA.kinds[it.k]||it.k)}</span></div>\n    ${tm?`<div class="tmbox"><b>MONEY-ROBO</b>는 (주)M-Robo의 상표권이 있는 캐릭터로, 비상업적·상업적 이용이 모두 제한됩니다.</div>`:""}\n    <div class="btns">\n      <a class="btn pri" href="${raw}" target="_blank" rel="noopener">Original image</a>\n      <a class="btn" href="${blobUrl(it.r,it.b,it.p)}" target="_blank" rel="noopener">View on GitHub</a>\n      ${rm.site?`<a class="btn" href="${esc(rm.site)}" target="_blank" rel="noopener">콘텐츠 사이트</a>`:""}\n    </div>\n    <table class="kv">\n      <tr><th>Content</th><td>${esc(rm.title||it.r)}${rm.cat?`<br><span class="note">${esc(rm.cat)}${rm.sub?" › "+esc(rm.sub):""}</span>`:""}</td></tr>\n      <tr><th>Repository</th><td><a href="${repoUrl(it.r)}" target="_blank" rel="noopener">github.com/${OWNER}/${esc(it.r)}</a></td></tr>\n      <tr><th>File path</th><td>${esc(it.p)}</td></tr>\n      <tr><th>Created</th><td>${esc(it.d||"알 수 없음")} <span class="note">(first push to the repository)</span></td></tr>\n      ${it.t?`<tr><th>명세 이름</th><td>${esc(it.t)}</td></tr>`:""}\n      <tr><th>Used in</th><td>${usesHtml}${it.n>it.u.length?`<br><span class="note">같은 그림 ${it.n}곳에 실림</span>`:""}</td></tr>
+      ${it.e?`<tr><th>Made with</th><td><span class="bd lo" style="font-size:12px">${esc(engName(it.e))}</span><br><span class="note">Made locally (own computer, Qwen)</span></td></tr>`:""}\n    </table>\n    ${ph}`;
   const cp = $("#cp"); if(cp) cp.onclick = ()=>{ navigator.clipboard.writeText($("#pp").textContent).then(()=>{cp.textContent="Copied"; setTimeout(()=>cp.textContent="Copy",1200);}); };
   $("#dInfo").querySelectorAll(".tag[data-c]").forEach(b=>b.onclick=()=>{ state.chars=new Set([b.dataset.c]); $("#dlg").close(); refresh(); });
   if(!$("#dlg").open) $("#dlg").showModal();

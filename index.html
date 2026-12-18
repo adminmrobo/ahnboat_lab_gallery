@@ -97,6 +97,7 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8p
 .bd{font-size:11px;background:rgba(31,36,48,.78);color:#fff;border-radius:4px;padding:1px 6px}
 .bd.p{background:var(--teal)}
 .bd.tm{background:var(--warn)}
+.bd.lo{background:#6b4fbf}
 .more{display:block;margin:22px auto 0;padding:10px 26px;border-radius:999px;border:2px solid var(--ink);background:#fff;font-weight:600}
 .empty{padding:60px 0;text-align:center;color:var(--sub)}
 
@@ -151,6 +152,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:18px 20px 40px;c
     <select id="repo" aria-label="콘텐츠"><option value="">모든 콘텐츠</option></select>
     <select id="month" aria-label="생성 월"><option value="">모든 날짜</option></select>
     <button class="chip" id="onlyP" aria-pressed="false">프롬프트 있는 것만</button>
+    <button class="chip" id="onlyL" aria-pressed="false" title="로컬(내 컴퓨터, Qwen)로 만든 그림">로컬 제작만</button>
     <select id="sort" aria-label="정렬">
       <option value="new">최근 것부터</option>
       <option value="old">오래된 것부터</option>
@@ -221,7 +223,7 @@ const repoUrl = r => `https://github.com/${OWNER}/${r}`;
 const thumbUrl = raw => `https://wsrv.nl/?url=${encodeURIComponent(raw.replace(/^https:\/\//,""))}&w=360&h=360&fit=inside&output=webp&filt=nearest`;
 
 let DATA=null, PROMPTS=null, items=[], view=[], shown=0;
-const state = {chars:new Set(), kinds:new Set(), q:"", repo:"", month:"", onlyP:false, sort:"new", match:"and"};
+const state = {chars:new Set(), kinds:new Set(), q:"", repo:"", month:"", onlyP:false, onlyL:false, sort:"new", match:"and"};
 
 function charName(k){ const c = DATA.characters.find(x=>x.key===k); return c ? c.ko : k; }
 
@@ -230,7 +232,7 @@ function readHash(){
   state.chars = new Set((h.get("c")||"").split(",").filter(Boolean));
   state.kinds = new Set((h.get("k")||"").split(",").filter(Boolean));
   state.q = h.get("q")||""; state.repo = h.get("r")||""; state.month = h.get("m")||"";
-  state.onlyP = h.get("p")==="1"; state.sort = h.get("s")||"new"; state.match = h.get("o")==="or"?"or":"and";
+  state.onlyP = h.get("p")==="1"; state.onlyL = h.get("l")==="1"; state.sort = h.get("s")||"new"; state.match = h.get("o")==="or"?"or":"and";
   return h.get("id");
 }
 function writeHash(openId){
@@ -241,6 +243,7 @@ function writeHash(openId){
   if(state.repo) h.set("r",state.repo);
   if(state.month) h.set("m",state.month);
   if(state.onlyP) h.set("p","1");
+  if(state.onlyL) h.set("l","1");
   if(state.sort!=="new") h.set("s",state.sort);
   if(state.match==="or") h.set("o","or");
   if(openId) h.set("id",openId);
@@ -256,7 +259,7 @@ function buildIndex(){
     const names = it.c.map(k=>(ALIAS[k]||[k]).join(" ")+" "+charName(k)).join(" ");
     const uses = it.u.map(r=>r+" "+((DATA.repos[r]||{}).title||"")).join(" ");
     it._title = rm.title || it.r;
-    it._base = [it.f, it.p, it.r, it._title, rm.cat, rm.sub, it.t, names, exprKo, DATA.kinds[it.k], it.d, uses].join(" ").toLowerCase();
+    it._base = [it.e?("local 로컬 qwen "+engName(it.e)):"", it.f, it.p, it.r, it._title, rm.cat, rm.sub, it.t, names, exprKo, DATA.kinds[it.k], it.d, uses].join(" ").toLowerCase();
     it._text = it._base;
   }
 }
@@ -275,6 +278,7 @@ function filter(){
     if(state.repo && !it.u.includes(state.repo)) return false;
     if(state.month && !(it.d||"").startsWith(state.month)) return false;
     if(state.onlyP && !it.hp) return false;
+    if(state.onlyL && !it.e) return false;
     for(const t of terms) if(!it._text.includes(t)) return false;
     return true;
   });
@@ -283,6 +287,7 @@ function filter(){
   else view.sort((a,b)=>(b.d||"").localeCompare(a.d||""));
 }
 
+function engName(e){ return (DATA.engines||{})[e] || (e==="q2511"?"Qwen-Image-Edit-2511 (로컬)":"Qwen-Image-2.1 (로컬)"); }
 function card(it){
   const raw = rawUrl(it.r,it.b,it.p);
   const tm = it.c.includes("money_robo");
@@ -290,7 +295,7 @@ function card(it){
   return `<button class="card" data-id="${it.id}" title="${esc(it.f)}">
     <div class="ph">
       <img loading="lazy" decoding="async" src="${thumbUrl(raw)}" data-raw="${esc(raw)}" alt="${esc((names||"연구실")+" — "+it.f)}">
-      <div class="badges"><span class="bd">${esc(DATA.kinds[it.k]||it.k)}</span>${it.hp?'<span class="bd p">프롬프트</span>':''}${tm?'<span class="bd tm">상표</span>':''}</div>
+      <div class="badges"><span class="bd">${esc(DATA.kinds[it.k]||it.k)}</span>${it.e?`<span class="bd lo" title="${esc(engName(it.e))}">로컬 ${it.e==="q2511"?"2511":"2.1"}</span>`:''}${it.hp?'<span class="bd p">프롬프트</span>':''}${tm?'<span class="bd tm">상표</span>':''}</div>
     </div>
     <div class="meta"><div class="t">${esc(names||it.f)}</div><div class="s">${esc(it._title)}</div><div class="s">${esc(it.d||"날짜 없음")} · ${esc(it.f)}</div></div>
   </button>`;
@@ -317,6 +322,7 @@ function syncUI(){
   });
   document.querySelectorAll("#kinds .chip").forEach(b=>b.setAttribute("aria-pressed", String(state.kinds.has(b.dataset.k))));
   $("#onlyP").setAttribute("aria-pressed", String(state.onlyP));
+  $("#onlyL").setAttribute("aria-pressed", String(state.onlyL));
   $("#q").value = state.q; $("#repo").value = state.repo; $("#month").value = state.month; $("#sort").value = state.sort;
   $("#modeTxt").innerHTML = state.chars.size>1
     ? `여러 캐릭터: <a href="#" id="tg">${state.match==="and"?"모두 함께 나오는 그림":"하나라도 나오는 그림"}</a>` : "";
@@ -354,6 +360,8 @@ function buildControls(){
   $("#month").onchange = e=>{ state.month=e.target.value; refresh(); };
   $("#sort").onchange = e=>{ state.sort=e.target.value; refresh(); };
   $("#onlyP").onclick = ()=>{ state.onlyP=!state.onlyP; refresh(); };
+  $("#onlyL").onclick = ()=>{ state.onlyL=!state.onlyL; refresh(); };
+  { const nl = items.filter(i=>i.e).length; $("#onlyL").textContent += " "+nl; if(!nl) $("#onlyL").hidden = true; }
   $("#more").onclick = ()=>render(false);
   new IntersectionObserver(es=>{ if(es[0].isIntersecting && !$("#more").hidden) render(false); },{rootMargin:"600px"}).observe($("#more"));
 }
@@ -392,6 +400,7 @@ function open(id){
       <tr><th>저장소</th><td><a href="${repoUrl(it.r)}" target="_blank" rel="noopener">github.com/${OWNER}/${esc(it.r)}</a></td></tr>
       <tr><th>파일 경로</th><td>${esc(it.p)}</td></tr>
       <tr><th>생성일</th><td>${esc(it.d||"알 수 없음")} <span class="note">(저장소에 처음 올라간 날)</span></td></tr>
+      ${it.e?`<tr><th>만든 도구</th><td><span class="bd lo" style="font-size:12px">${esc(engName(it.e))}</span><br><span class="note">로컬(내 컴퓨터, Qwen)로 만든 그림</span></td></tr>`:""}
       ${it.t?`<tr><th>명세 이름</th><td>${esc(it.t)}</td></tr>`:""}
       <tr><th>쓰인 곳</th><td>${usesHtml}${it.n>it.u.length?`<br><span class="note">같은 그림 ${it.n}곳에 실림</span>`:""}</td></tr>
     </table>
