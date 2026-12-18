@@ -246,3 +246,7 @@ air_flow_lab
 creature_math_01_jellyfish
 first_principles_lab
 greek_letters_lab
+creature_math_02_slime
+creature_math_03_amoeba
+creature_math_04_virus
+voice_x_ai
