@@ -242,3 +242,7 @@ kalman_mpc_lab
 drawing_lab_local_qwen21
 fruitfly-lab-pose-female-member
 gradient_descent_zero_lab
+air_flow_lab
+creature_math_01_jellyfish
+first_principles_lab
+greek_letters_lab
