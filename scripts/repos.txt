@@ -251,3 +251,10 @@ creature_math_03_amoeba
 creature_math_04_virus
 voice_x_ai
 movie_x_ai
+aging_ai_labor_research
+creature_math_05_firefly
+creature_math_06_ant
+creature_math_07_starling
+creature_math_08_snake
+creature_math_09_octopus
+ontology_second_barin_os
