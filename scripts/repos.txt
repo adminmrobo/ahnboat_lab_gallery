@@ -260,3 +260,7 @@ creature_math_09_octopus
 ontology_second_barin_os
 ahns_rewards_lab
 mrobo_legacy_04_startup
+drawing_lab_prompt_design_00
+fruitfly-lab-expressions-for-image-prompt
+variational-ai
+vasp_aml_risk_lab
