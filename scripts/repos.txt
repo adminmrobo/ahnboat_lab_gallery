@@ -267,3 +267,7 @@ vasp_aml_risk_lab
 deep_learning_100min_lab
 fruitfly-lab-gpt-image-gallery
 kmeans_clustering_lab
+basic_statistics_lab
+drawing_lab_18
+machine_learning_class_lab
+ontology_review
