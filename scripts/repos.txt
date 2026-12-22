@@ -264,3 +264,6 @@ drawing_lab_prompt_design_00
 fruitfly-lab-expressions-for-image-prompt
 variational-ai
 vasp_aml_risk_lab
+deep_learning_100min_lab
+fruitfly-lab-gpt-image-gallery
+kmeans_clustering_lab
