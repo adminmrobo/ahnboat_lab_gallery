@@ -271,3 +271,4 @@ basic_statistics_lab
 drawing_lab_18
 machine_learning_class_lab
 ontology_review
+adminmrobo.github.io
