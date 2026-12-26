@@ -273,3 +273,4 @@ machine_learning_class_lab
 ontology_review
 adminmrobo.github.io
 formula_discovery_lab
+img_maker_lab
