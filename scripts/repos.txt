@@ -274,3 +274,4 @@ ontology_review
 adminmrobo.github.io
 formula_discovery_lab
 img_maker_lab
+open_character_image_gpt_vs_qwen21_local_lab_01
