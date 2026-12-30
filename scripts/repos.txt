@@ -277,3 +277,4 @@ img_maker_lab
 open_character_image_gpt_vs_qwen21_local_lab_01
 my_article_09_color_vector_vs_text
 drawing_lab_19
+drawing_lab_engine_part01
