@@ -280,3 +280,4 @@ drawing_lab_19
 drawing_lab_engine_part01
 my_article_09_color_vector_vs_text_lab
 drawing_lab_13
+reinforcement_learning_incentive_lab
