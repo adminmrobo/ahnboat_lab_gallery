@@ -284,3 +284,4 @@ reinforcement_learning_incentive_lab
 fruitfly_special_04
 drawing_lab_engine_part02
 drawing_lab_props
+haru_3d_latlon_distance_01_lab
