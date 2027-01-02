@@ -285,3 +285,5 @@ fruitfly_special_04
 drawing_lab_engine_part02
 drawing_lab_props
 haru_3d_latlon_distance_01_lab
+drawing_lab_20
+game_design_lab_01
